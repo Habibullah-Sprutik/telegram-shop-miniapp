@@ -1,0 +1,20 @@
+www.{$DOMAIN:localhost} {
+    redir https://{$DOMAIN:localhost}{uri} permanent
+}
+
+{$DOMAIN:localhost} {
+    encode zstd gzip
+
+    # В Caddy v2 лимит тела запроса задаётся так (директивы client_max_body_size в Caddy нет, с ней сервер не стартует)
+    request_body {
+        max_size 35MB
+    }
+
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        -Server
+    }
+
+    reverse_proxy orexa-app:8000
+}

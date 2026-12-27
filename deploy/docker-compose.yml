@@ -1,0 +1,54 @@
+services:
+  orexa-app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: orexa-app
+    restart: unless-stopped
+    env_file:
+      - ../backend/.env
+    environment:
+      # Перекрывает значение из .env: на сервере всегда боевой режим (без локального «тестового покупателя»)
+      - APP_ENV=production
+    volumes:
+      - ../backend/.env:/app/backend/.env:ro
+      - ../backend/data:/app/backend/data
+      - ../backend/uploads:/app/backend/uploads
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: orexa-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - orexa-app
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  caddy_data:
+  caddy_config:
